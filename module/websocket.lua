@@ -21,6 +21,15 @@ function wsObject:new (url, additionalHeaders, wssOptions, keepAliveOptions)
 	if (self.Sockets and self.Sockets [url]) then
 		local ws = self.Sockets [url]
 		ws.additionalHeaders = additionalHeaders
+		-- a socket still waiting out a delete is kept and handed back instead, disconnected now as
+		-- its close would have, so its offline reaches the callbacks being replaced rather than the new ones
+		if (ws.deleteAfterClosing) then
+			ws.deleteAfterClosing = nil
+			CancelTimer (ws.timerPrefix .. 'Closing')
+			if (ws.netBinding) then
+				C4:NetDisconnect (ws.netBinding, ws.port)
+			end
+		end
 		return ws
 	end
 
